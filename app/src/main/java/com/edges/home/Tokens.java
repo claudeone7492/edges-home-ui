@@ -83,7 +83,7 @@ public final class Tokens {
         return Color.rgb(r, g, b);
     }
 
-    public static GradientDrawable round(Context c, int radiusDp, int color, int strokeColor) {
+    public static GradientDrawable round(Context c, float radiusDp, int color, int strokeColor) {
         final GradientDrawable shape = new GradientDrawable();
         shape.setShape(GradientDrawable.RECTANGLE);
         shape.setCornerRadius(dp(c, radiusDp));
