@@ -19,7 +19,7 @@ public final class Tokens {
     public static boolean DARK = true;
 
     // seed for the palette; the app takes this from the artwork or the user's theme
-    public static int seed = 0xFF2AABEE;
+    public static int seed = 0xFF2ECC71;
 
     // spacing
     public static final int XS = 4, SM = 8, MD = 16, LG = 24, XL = 32;
@@ -44,23 +44,23 @@ public final class Tokens {
                 c.getResources().getDisplayMetrics()));
     }
 
-    public static int surface() { return DARK ? 0xFF0B0B0D : 0xFFFFFFFF; }
+    public static int surface() { return DARK ? 0xFF0E1512 : 0xFFFFFFFF; }
 
-    public static int surfaceContainer() { return DARK ? 0xFF131316 : 0xFFF2F2F7; }
+    public static int surfaceContainer() { return DARK ? 0xFF161D19 : 0xFFF2F2F7; }
 
-    public static int surfaceContainerHigh() { return DARK ? 0xFF1C1C20 : 0xFFE9E9EE; }
+    public static int surfaceContainerHigh() { return DARK ? 0xFF1E2621 : 0xFFE9E9EE; }
 
-    public static int onSurface() { return DARK ? 0xFFF2F5F9 : 0xFF0B0B0D; }
+    public static int onSurface() { return DARK ? 0xFFE9EFEA : 0xFF0B0B0D; }
 
-    public static int onSurfaceVariant() { return DARK ? 0xFF99A3B2 : 0xFF6B7280; }
+    public static int onSurfaceVariant() { return DARK ? 0xFF9AA79F : 0xFF6B7280; }
 
     public static int outlineVariant() { return DARK ? 0x1FFFFFFF : 0xFFE0E0E6; }
 
-    public static int primary() { return DARK ? lighten(seed, 0.18f) : seed; }
+    public static int primary() { return DARK ? lighten(seed, 0.10f) : seed; }
 
     public static int onPrimary() { return DARK ? 0xFF06121A : Color.WHITE; }
 
-    public static int primaryContainer() { return DARK ? blend(seed, 0.22f, surface()) : 0x1A2AABEE; }
+    public static int primaryContainer() { return DARK ? blend(seed, 0.20f, surface()) : 0x1A2ECC71; }
 
     public static int onPrimaryContainer() { return DARK ? lighten(seed, 0.55f) : seed; }
 
@@ -99,6 +99,28 @@ public final class Tokens {
         shape.setShape(GradientDrawable.OVAL);
         shape.setColor(color);
         return shape;
+    }
+
+    private static final java.util.List<Runnable> listeners = new java.util.ArrayList<>();
+
+    public static void addListener(Runnable listener) {
+        if (!listeners.contains(listener)) listeners.add(listener);
+    }
+
+    private static void notifyChanged() {
+        for (int i = 0; i < listeners.size(); i++) listeners.get(i).run();
+    }
+
+    /** Metrolist animates its scheme when the source colour changes; the app does the same. */
+    public static void animateSeed(int target, long durationMs) {
+        final android.animation.ValueAnimator animator = android.animation.ValueAnimator.ofObject(
+                new android.animation.ArgbEvaluator(), seed, target);
+        animator.setDuration(durationMs);
+        animator.addUpdateListener(a -> {
+            seed = (int) a.getAnimatedValue();
+            notifyChanged();
+        });
+        animator.start();
     }
 
     public static Drawable ripple(Drawable content) {

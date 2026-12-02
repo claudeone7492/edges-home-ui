@@ -186,10 +186,12 @@ final class HomeChrome {
             paint.setAlpha(mine ? 90 : 255);
             canvas.drawCircle(getWidth() / 2f, getHeight() / 2f, r, paint);
         }
+
     }
 
     static final class Filters extends HorizontalScrollView {
         private final List<TextView> labels = new ArrayList<>();
+        private int selected;
 
         Filters(Context c, String[] names, int[] counts, Callbacks callbacks) {
             super(c);
@@ -220,6 +222,7 @@ final class HomeChrome {
         }
 
         void select(int index) {
+            selected = index;
             for (int i = 0; i < labels.size(); i++) {
                 final TextView tab = labels.get(i);
                 final boolean on = i == index;
@@ -228,7 +231,14 @@ final class HomeChrome {
                         ? Tokens.ripple(Tokens.round(getContext(), (Tokens.FILTER_H - 8) / 2f,
                         Tokens.surfaceContainerHigh(), 0))
                         : null);
+                tab.invalidate();
             }
+        }
+
+        void paint() {
+            setBackground(Tokens.round(getContext(), Tokens.FILTER_H / 2f,
+                    Tokens.surfaceContainer(), Tokens.outlineVariant()));
+            select(selected);
         }
     }
 }

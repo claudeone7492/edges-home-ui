@@ -32,7 +32,7 @@ final class HomeBars {
 
     static final class BottomBar extends LinearLayout {
         private final List<LinearLayout> cells = new ArrayList<>();
-        private final String[] names = {"Contacts", "Calls", "Chats", "Settings"};
+        private final String[] names = {"Chats", "Updates", "Communities", "Calls"};
 
         BottomBar(Context c, Callbacks callbacks) {
             super(c);
@@ -59,7 +59,7 @@ final class HomeBars {
                 cells.add(cell);
                 addView(cell, new LinearLayout.LayoutParams(0, -1, 1f));
             }
-            select(2);
+            select(0);
         }
 
         void select(int index) {
@@ -68,11 +68,17 @@ final class HomeBars {
                 final boolean on = i == index;
                 cell.setBackground(on ? Tokens.round(getContext(), 24, Tokens.primaryContainer(), 0) : null);
                 ((TextView) cell.getChildAt(1)).setTextColor(on ? Tokens.primary() : Tokens.onSurfaceVariant());
+                ((ImageView) cell.getChildAt(0)).setColorFilter(on ? Tokens.primary() : Tokens.onSurfaceVariant());
             }
         }
     }
 
     static final class Strip extends LinearLayout {
+        void paint() {
+            setBackground(Tokens.round(getContext(), Tokens.SHAPE_SM,
+                    Tokens.surfaceContainerHigh(), Tokens.outlineVariant()));
+        }
+
         Strip(Context c, Callbacks callbacks) {
             super(c);
             setOrientation(HORIZONTAL);

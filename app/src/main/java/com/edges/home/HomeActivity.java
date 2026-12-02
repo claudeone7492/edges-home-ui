@@ -26,6 +26,11 @@ public class HomeActivity extends Activity implements HomeChrome.Callbacks, Home
     private FrameLayout homeScreen;
     private FrameLayout statusScreen;
     private boolean showingStatus;
+    private HomeChrome.Header headerRef;
+    private HomeChrome.Filters filtersRef;
+    private HomeBars.BottomBar bottomRef;
+    private HomeBars.Strip stripRef;
+    private StatusScreen statusRef;
 
     private final String[] storyNames = {"You", "8Bit Times", "Penelope", "Roberto", "Emma", "Hana"};
     private final int[] storyColors = {0xFF2AABEE, 0xFF7A4CFF, 0xFF9BE15D, 0xFFFFB36B, 0xFF4AD0FF, 0xFFFF9AD5};
@@ -50,13 +55,15 @@ public class HomeActivity extends Activity implements HomeChrome.Callbacks, Home
         root.setBackgroundColor(Tokens.surface());
 
         homeScreen = buildHome();
-        statusScreen = buildStatus();
+        statusRef = new StatusScreen(this, this);
+        statusScreen = statusRef;
         statusScreen.setVisibility(View.GONE);
         root.addView(homeScreen);
         root.addView(statusScreen);
 
         setContentView(root);
         applyInsets();
+        Tokens.addListener(this::repaintChrome);
     }
 
     private void applyInsets() {
@@ -107,6 +114,7 @@ public class HomeActivity extends Activity implements HomeChrome.Callbacks, Home
         filtersHolder.setPadding(Tokens.dp(this, 12), 0, Tokens.dp(this, 12), 0);
         final HomeChrome.Filters filters = new HomeChrome.Filters(this,
                 new String[]{"All", "Groups", "Work", "Bots"}, new int[]{0, 6, 2, 0}, this);
+        filtersRef = filters;
         filtersHolder.addView(filters, new LinearLayout.LayoutParams(-1, Tokens.dp(this, Tokens.FILTER_H)));
         column.addView(filtersHolder);
 
@@ -117,14 +125,17 @@ public class HomeActivity extends Activity implements HomeChrome.Callbacks, Home
         screen.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
 
         final HomeChrome.Header header = new HomeChrome.Header(this, this);
+        headerRef = header;
         header.setTag("header");
         screen.addView(header, Tokens.frame(this, -1, Tokens.HEADER_H, Gravity.TOP, 0, 48, 0, 0));
 
         final HomeBars.Strip strip = new HomeBars.Strip(this, this);
+        stripRef = strip;
         strip.setTag("strip");
         screen.addView(strip, Tokens.frame(this, -1, Tokens.STRIP_H, Gravity.BOTTOM, 12, 0, 12, 90));
 
         final HomeBars.BottomBar bottom = new HomeBars.BottomBar(this, this);
+        bottomRef = bottom;
         bottom.setTag("bottom");
         screen.addView(bottom, Tokens.frame(this, -1, Tokens.BOTTOM_H, Gravity.BOTTOM, 12, 0, 76, 12));
 
@@ -229,72 +240,6 @@ public class HomeActivity extends Activity implements HomeChrome.Callbacks, Home
         }
     }
 
-    // ------------------------------------------------------------- status
-
-    private FrameLayout buildStatus() {
-        final FrameLayout screen = new FrameLayout(this);
-        final ScrollView scroll = new ScrollView(this);
-        final LinearLayout column = new LinearLayout(this);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setPadding(Tokens.dp(this, 12), Tokens.dp(this, 100), Tokens.dp(this, 12), Tokens.dp(this, 140));
-
-        final TextView title = Tokens.text(this, "Status", 28, Tokens.onSurface());
-        title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        column.addView(title, Tokens.lp(this, -1, -2, 4, 0, 4, 8));
-
-        final TextView back = Tokens.text(this, "Back to chats", 13, Tokens.primary());
-        back.setPadding(Tokens.dp(this, 4), Tokens.dp(this, 4), Tokens.dp(this, 4), Tokens.dp(this, 12));
-        back.setOnClickListener(v -> switchScreen(false));
-        column.addView(back);
-
-        column.addView(statusRow("My status", "Tap to add to your story", true));
-        column.addView(section("RECENT UPDATES"));
-        column.addView(statusRow("Penelope", "2 new", false));
-        column.addView(statusRow("Roberto", "1 new", false));
-        column.addView(section("GROUPS"));
-        column.addView(statusRow("Digital Nomads", "3 new", false));
-        column.addView(section("VIEWED"));
-        column.addView(statusRow("Emma Torreaux", "Yesterday", false));
-
-        scroll.addView(column);
-        screen.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
-        return screen;
-    }
-
-    private View section(String label) {
-        final TextView view = Tokens.text(this, label, 12, Tokens.onSurfaceVariant());
-        view.setLetterSpacing(0.06f);
-        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        view.setPadding(Tokens.dp(this, 8), Tokens.dp(this, 18), 0, Tokens.dp(this, 8));
-        return view;
-    }
-
-    private View statusRow(String name, String subtitle, boolean mine) {
-        final LinearLayout card = new LinearLayout(this);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(Tokens.dp(this, 12), Tokens.dp(this, 12), Tokens.dp(this, 12), Tokens.dp(this, 12));
-        card.setBackground(Tokens.ripple(Tokens.round(this, Tokens.SHAPE_SM,
-                Tokens.surfaceContainer(), Tokens.outlineVariant())));
-
-        final View avatar = new View(this);
-        avatar.setBackground(Tokens.oval(mine ? Tokens.primaryContainer() : Tokens.surfaceContainerHigh()));
-        card.addView(avatar, Tokens.lp(this, 52, 52, 0, 0, 14, 0));
-
-        final LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        final TextView nameView = Tokens.text(this, name, 16, Tokens.onSurface());
-        nameView.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        texts.addView(nameView);
-        texts.addView(Tokens.text(this, subtitle, 13, Tokens.onSurfaceVariant()));
-        card.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        final LinearLayout.LayoutParams params = Tokens.lp(this, -1, -2, 0, 0, 0, 4);
-        card.setLayoutParams(params);
-        final LinearLayout holder = new LinearLayout(this);
-        holder.addView(card);
-        return holder;
-    }
-
     // -------------------------------------------------------------- wiring
 
     private void switchScreen(boolean status) {
@@ -328,9 +273,19 @@ public class HomeActivity extends Activity implements HomeChrome.Callbacks, Home
 
     @Override
     public void onTab(int index) {
-        if (index == 2) {
-            switchScreen(false);
-        }
+        switchScreen(index == 1);
+        final int[] seeds = {0xFF2ECC71, 0xFF22D3A6, 0xFF6E8BFF, 0xFFFFB020};
+        Tokens.animateSeed(seeds[Math.max(0, Math.min(seeds.length - 1, index))], 420);
+    }
+
+    /** Every surface repaints from the same seed, the way the music app animates its scheme. */
+    private void repaintChrome() {
+        if (headerRef != null) headerRef.paint();
+        if (filtersRef != null) filtersRef.paint();
+        if (bottomRef != null) bottomRef.select(1);
+        if (stripRef != null) stripRef.paint();
+        if (statusRef != null) statusRef.paint();
+        if (root != null) root.setBackgroundColor(Tokens.surface());
     }
 
     @Override
