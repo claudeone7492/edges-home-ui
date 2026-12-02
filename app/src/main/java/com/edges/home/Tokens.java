@@ -19,7 +19,7 @@ public final class Tokens {
     public static boolean DARK = true;
 
     // seed for the palette; the app takes this from the artwork or the user's theme
-    public static int seed = 0xFF2ECC71;
+    public static int seed = 0xFFD0BCFF;
 
     // spacing
     public static final int XS = 4, SM = 8, MD = 16, LG = 24, XL = 32;
@@ -44,15 +44,15 @@ public final class Tokens {
                 c.getResources().getDisplayMetrics()));
     }
 
-    public static int surface() { return DARK ? 0xFF0E1512 : 0xFFFFFFFF; }
+    public static int surface() { return DARK ? 0xFF101010 : 0xFFFFFFFF; }
 
-    public static int surfaceContainer() { return DARK ? 0xFF161D19 : 0xFFF2F2F7; }
+    public static int surfaceContainer() { return DARK ? 0xFF1A1A1A : 0xFFF2F2F7; }
 
-    public static int surfaceContainerHigh() { return DARK ? 0xFF1E2621 : 0xFFE9E9EE; }
+    public static int surfaceContainerHigh() { return DARK ? 0xFF242424 : 0xFFE9E9EE; }
 
-    public static int onSurface() { return DARK ? 0xFFE9EFEA : 0xFF0B0B0D; }
+    public static int onSurface() { return DARK ? 0xFFEFEFEF : 0xFF101010; }
 
-    public static int onSurfaceVariant() { return DARK ? 0xFF9AA79F : 0xFF6B7280; }
+    public static int onSurfaceVariant() { return DARK ? 0xFFA8A8A8 : 0xFF6B7280; }
 
     public static int outlineVariant() { return DARK ? 0x1FFFFFFF : 0xFFE0E0E6; }
 
