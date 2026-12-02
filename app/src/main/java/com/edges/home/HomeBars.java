@@ -4,7 +4,9 @@ import android.content.Context;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.ViewConfiguration;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -18,6 +20,8 @@ final class HomeBars {
     interface Callbacks {
         void onTab(int index);
 
+        void onUpdatesTab(int index);
+
         void onPlay();
 
         void onNext();
@@ -30,62 +34,148 @@ final class HomeBars {
     private HomeBars() {
     }
 
+    /** Floating pill: four tabs, the selected one in its own capsule, unread count on Chats. */
     static final class BottomBar extends LinearLayout {
         private final List<LinearLayout> cells = new ArrayList<>();
-        private final String[] names = {"Chats", "Updates", "Communities", "Calls"};
+        private final List<ImageView> icons = new ArrayList<>();
+        private final List<TextView> labels = new ArrayList<>();
+        private final String[] names = {"Contacts", "Calls", "Chats", "Settings"};
+        private final int[] glyphs = {R.drawable.ic_person_circle, R.drawable.ic_phone,
+                R.drawable.ic_chats, R.drawable.ic_gear};
+        private final int[] counts = {0, 0, 8, 0};
 
         BottomBar(Context c, Callbacks callbacks) {
             super(c);
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER);
+            setClipChildren(false);
             setPadding(Tokens.dp(c, 4), Tokens.dp(c, 4), Tokens.dp(c, 4), Tokens.dp(c, 4));
-            setBackground(Tokens.round(c, Tokens.BOTTOM_H / 2f,
-                    Tokens.surfaceContainerHigh(), Tokens.outlineVariant()));
+            setBackground(Tokens.round(c, Tokens.BOTTOM_H / 2f, Tokens.bar(), Tokens.outlineVariant()));
+            setElevation(Tokens.dp(c, 6));
 
             for (int i = 0; i < names.length; i++) {
                 final LinearLayout cell = new LinearLayout(c);
                 cell.setOrientation(VERTICAL);
                 cell.setGravity(Gravity.CENTER);
+                cell.setClipChildren(false);
+
+                final FrameLayout holder = new FrameLayout(c);
+                holder.setClipChildren(false);
                 final ImageView icon = new ImageView(c);
-                icon.setImageResource(R.drawable.ic_dot);
-                cell.addView(icon, Tokens.lp(c, 22, 22, 0, 0, 0, 0));
-                final TextView text = Tokens.text(c, names[i], 10, Tokens.onSurfaceVariant());
-                cell.addView(text, Tokens.lp(c, -2, -2, 0, 3, 0, 0));
+                icon.setImageResource(glyphs[i]);
+                holder.addView(icon, Tokens.frame(c, 24, 24, Gravity.CENTER, 0, 0, 0, 0));
+                if (counts[i] > 0) {
+                    final TextView badge = Tokens.text(c, String.valueOf(counts[i]), 11, Tokens.LOGO_WHITE);
+                    badge.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                    badge.setGravity(Gravity.CENTER);
+                    badge.setIncludeFontPadding(false);
+                    badge.setBackground(Tokens.ovalStroke(c, Tokens.live(), Tokens.bar(), 1.5f));
+                    holder.addView(badge, Tokens.frame(c, 19, 19, Gravity.TOP | Gravity.END, 0, -3, 0, 0));
+                }
+                cell.addView(holder, Tokens.lp(c, 44, 26, 0, 0, 0, 0));
+
+                final TextView text = Tokens.text(c, names[i], 10, Tokens.onSurface());
+                text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                cell.addView(text, Tokens.lp(c, -2, -2, 0, 2, 0, 0));
+
                 final int index = i;
                 cell.setOnClickListener(v -> {
                     select(index);
                     callbacks.onTab(index);
                 });
                 cells.add(cell);
+                icons.add(icon);
+                labels.add(text);
                 addView(cell, new LinearLayout.LayoutParams(0, -1, 1f));
             }
-            select(0);
+            select(2);
         }
 
         void select(int index) {
             for (int i = 0; i < cells.size(); i++) {
-                final LinearLayout cell = cells.get(i);
                 final boolean on = i == index;
-                cell.setBackground(on ? Tokens.round(getContext(), 24, Tokens.primaryContainer(), 0) : null);
-                ((TextView) cell.getChildAt(1)).setTextColor(on ? Tokens.primary() : Tokens.onSurfaceVariant());
-                ((ImageView) cell.getChildAt(0)).setColorFilter(on ? Tokens.primary() : Tokens.onSurfaceVariant());
+                final int color = on ? Tokens.primary() : Tokens.onSurface();
+                cells.get(i).setBackground(on
+                        ? Tokens.round(getContext(), (Tokens.BOTTOM_H - 8) / 2f, Tokens.tabSelectedFill(), 0)
+                        : null);
+                icons.get(i).setColorFilter(color);
+                labels.get(i).setTextColor(color);
+            }
+        }
+    }
+
+    /**
+     * Updates page tabs: flat bar with a hairline on top, icon over label, the selected icon sits in a
+     * green capsule and its label turns bold. Bottom system inset is added by the caller as padding.
+     */
+    static final class UpdatesBar extends LinearLayout {
+        private final List<FrameLayout> pills = new ArrayList<>();
+        private final List<ImageView> icons = new ArrayList<>();
+        private final List<TextView> labels = new ArrayList<>();
+        private final String[] names = {"Chats", "Updates", "Communities", "Calls"};
+        private final int[] glyphs = {R.drawable.ic_msg_box, R.drawable.ic_updates,
+                R.drawable.ic_communities, R.drawable.ic_phone};
+
+        UpdatesBar(Context c, Callbacks callbacks) {
+            super(c);
+            setOrientation(VERTICAL);
+            setBackgroundColor(Tokens.upSurface());
+
+            final View line = new View(c);
+            line.setBackgroundColor(Tokens.upDivider());
+            addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, Tokens.dp(c, 0.5f))));
+
+            final LinearLayout row = new LinearLayout(c);
+            row.setPadding(Tokens.dp(c, 8), Tokens.dp(c, 12), Tokens.dp(c, 8), 0);
+            for (int i = 0; i < names.length; i++) {
+                final LinearLayout cell = new LinearLayout(c);
+                cell.setOrientation(VERTICAL);
+                cell.setGravity(Gravity.CENTER_HORIZONTAL);
+
+                final FrameLayout pill = new FrameLayout(c);
+                final ImageView icon = new ImageView(c);
+                icon.setImageResource(glyphs[i]);
+                pill.addView(icon, Tokens.frame(c, 24, 24, Gravity.CENTER, 0, 0, 0, 0));
+                cell.addView(pill, Tokens.lp(c, 66, 32, 0, 0, 0, 0));
+
+                final TextView text = Tokens.text(c, names[i], 12, Tokens.upOn());
+                cell.addView(text, Tokens.lp(c, -2, -2, 0, 4, 0, 0));
+
+                final int index = i;
+                cell.setOnClickListener(v -> {
+                    select(index);
+                    callbacks.onUpdatesTab(index);
+                });
+                pills.add(pill);
+                icons.add(icon);
+                labels.add(text);
+                row.addView(cell, new LinearLayout.LayoutParams(0, -1, 1f));
+            }
+            addView(row, new LinearLayout.LayoutParams(-1, Tokens.dp(c, Tokens.UP_NAV_H)));
+            select(1);
+        }
+
+        void select(int index) {
+            for (int i = 0; i < pills.size(); i++) {
+                final boolean on = i == index;
+                pills.get(i).setBackground(on
+                        ? Tokens.round(getContext(), 16, Tokens.upIndicator(), 0) : null);
+                icons.get(i).setColorFilter(on ? Tokens.upOnIndicator() : Tokens.upOn());
+                labels.get(i).setTextColor(Tokens.upOn());
+                labels.get(i).setTypeface(Typeface.create("sans-serif", on ? Typeface.BOLD : Typeface.NORMAL));
             }
         }
     }
 
     static final class Strip extends LinearLayout {
-        void paint() {
-            setBackground(Tokens.round(getContext(), Tokens.SHAPE_SM,
-                    Tokens.surfaceContainerHigh(), Tokens.outlineVariant()));
-        }
-
         Strip(Context c, Callbacks callbacks) {
             super(c);
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
             setPadding(Tokens.dp(c, 8), Tokens.dp(c, 8), Tokens.dp(c, 8), Tokens.dp(c, 8));
             setBackground(Tokens.round(c, Tokens.SHAPE_SM,
-                    Tokens.surfaceContainerHigh(), Tokens.outlineVariant()));
+                    Tokens.bar(), Tokens.outlineVariant()));
+            setElevation(Tokens.dp(c, 4));
 
             final android.view.View art = new android.view.View(c);
             art.setBackground(Tokens.round(c, 12, Tokens.primaryContainer(), 0));

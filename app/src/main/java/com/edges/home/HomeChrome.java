@@ -2,8 +2,10 @@ package com.edges.home;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
@@ -16,7 +18,7 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Header pills, stories row and folder capsule. */
+/** Header pills, avatars, stories row and folder capsule. */
 final class HomeChrome {
 
     interface Callbacks {
@@ -32,67 +34,76 @@ final class HomeChrome {
     private HomeChrome() {
     }
 
+    /** "Edit" pill, centred title with the star, and the two-button capsule. */
     static final class Header extends FrameLayout {
         private final LinearLayout left;
         private final LinearLayout right;
+        private final TextView edit;
         private final TextView title;
         private final Star star;
+        private final List<ImageView> icons = new ArrayList<>();
 
         Header(Context c, Callbacks callbacks) {
             super(c);
             setClipChildren(false);
 
             left = new LinearLayout(c);
-            left.setOrientation(LinearLayout.HORIZONTAL);
             left.setGravity(Gravity.CENTER);
-            left.setPadding(Tokens.dp(c, 12), 0, Tokens.dp(c, 14), 0);
-            final ImageView menuIcon = new ImageView(c);
-            menuIcon.setImageResource(R.drawable.ic_menu);
-            menuIcon.setColorFilter(Tokens.onSurface());
-            left.addView(menuIcon, Tokens.lp(c, 18, 18, 0, 0, 6, 0));
-            final TextView menu = Tokens.text(c, "Menu", 15, Tokens.onSurface());
-            menu.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            left.addView(menu);
+            left.setPadding(Tokens.dp(c, 16), 0, Tokens.dp(c, 16), 0);
+            edit = Tokens.text(c, "Edit", 17, Tokens.onSurface());
+            edit.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            left.addView(edit);
             left.setOnClickListener(v -> callbacks.onMenu());
-            addView(left, Tokens.frame(c, -2, Tokens.HEADER_H, Gravity.START | Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+            addView(left, Tokens.frame(c, -2, Tokens.HEADER_H, Gravity.START | Gravity.CENTER_VERTICAL,
+                    Tokens.EDGE, 0, 0, 0));
 
             final LinearLayout centre = new LinearLayout(c);
             centre.setGravity(Gravity.CENTER_VERTICAL);
-            title = Tokens.text(c, "Chats", 20, Tokens.onSurface());
+            title = Tokens.text(c, "Chats", 17, Tokens.onSurface());
             title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
             centre.addView(title);
             star = new Star(c);
-            centre.addView(star, Tokens.lp(c, 14, 14, 6, 0, 0, 0));
+            centre.addView(star, Tokens.lp(c, 16, 16, 5, 0, 0, 0));
             addView(centre, Tokens.frame(c, -2, Tokens.HEADER_H, Gravity.CENTER, 0, 0, 0, 0));
 
             right = new LinearLayout(c);
             right.setGravity(Gravity.CENTER);
-            final ImageView story = new ImageView(c);
-            story.setImageResource(R.drawable.ic_story);
-            story.setColorFilter(Tokens.onSurface());
-            story.setOnClickListener(v -> callbacks.onStory());
-            right.addView(story, Tokens.lp(c, 44, Tokens.HEADER_H, 0, 0, 0, 0));
-            final ImageView compose = new ImageView(c);
-            compose.setImageResource(R.drawable.ic_compose);
-            compose.setColorFilter(Tokens.onSurface());
-            compose.setOnClickListener(v -> callbacks.onCompose());
-            right.addView(compose, Tokens.lp(c, 44, Tokens.HEADER_H, 0, 0, 0, 0));
-            addView(right, Tokens.frame(c, -2, Tokens.HEADER_H, Gravity.END | Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+            right.addView(button(c, R.drawable.ic_add_circle, v -> callbacks.onStory()),
+                    Tokens.lp(c, 44, Tokens.HEADER_H, 0, 0, 0, 0));
+            right.addView(button(c, R.drawable.ic_compose_square, v -> callbacks.onCompose()),
+                    Tokens.lp(c, 44, Tokens.HEADER_H, 0, 0, 0, 0));
+            addView(right, Tokens.frame(c, -2, Tokens.HEADER_H, Gravity.END | Gravity.CENTER_VERTICAL,
+                    0, 0, Tokens.EDGE, 0));
 
             paint();
         }
 
+        private ImageView button(Context c, int icon, View.OnClickListener click) {
+            final ImageView view = new ImageView(c);
+            view.setImageResource(icon);
+            view.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            view.setPadding(Tokens.dp(c, 10), Tokens.dp(c, 10), Tokens.dp(c, 10), Tokens.dp(c, 10));
+            view.setOnClickListener(click);
+            icons.add(view);
+            return view;
+        }
+
         void paint() {
-            left.setBackground(Tokens.ripple(Tokens.round(getContext(), Tokens.HEADER_H / 2f,
-                    Tokens.surfaceContainerHigh(), Tokens.outlineVariant())));
-            right.setBackground(Tokens.ripple(Tokens.round(getContext(), Tokens.HEADER_H / 2f,
-                    Tokens.surfaceContainerHigh(), Tokens.outlineVariant())));
+            final Context c = getContext();
+            left.setBackground(Tokens.ripple(Tokens.round(c, Tokens.HEADER_H / 2f,
+                    Tokens.glass(), Tokens.outlineVariant())));
+            right.setBackground(Tokens.ripple(Tokens.round(c, Tokens.HEADER_H / 2f,
+                    Tokens.glass(), Tokens.outlineVariant())));
+            edit.setTextColor(Tokens.onSurface());
             title.setTextColor(Tokens.onSurface());
             star.setColor(Tokens.primary());
+            for (ImageView icon : icons) {
+                icon.setColorFilter(Tokens.onSurface());
+            }
         }
     }
 
-    /** Four-point star drawn as a path so it needs no asset. */
+    /** Five-point star drawn as a path so it needs no asset. */
     static final class Star extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
@@ -100,6 +111,8 @@ final class HomeChrome {
         Star(Context c) {
             super(c);
             paint.setStyle(Paint.Style.FILL);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeWidth(Tokens.dp(c, 1));
         }
 
         void setColor(int color) {
@@ -110,12 +123,12 @@ final class HomeChrome {
         @Override
         protected void onDraw(Canvas canvas) {
             final float cx = getWidth() / 2f;
-            final float cy = getHeight() / 2f;
+            final float cy = getHeight() / 2f + getHeight() * 0.03f;
             final float outer = Math.min(getWidth(), getHeight()) / 2f;
-            final float inner = outer * 0.34f;
+            final float inner = outer * 0.46f;
             path.reset();
-            for (int i = 0; i < 8; i++) {
-                final double a = Math.PI / 4 * i - Math.PI / 2;
+            for (int i = 0; i < 10; i++) {
+                final double a = Math.PI / 5 * i - Math.PI / 2;
                 final float r = i % 2 == 0 ? outer : inner;
                 final float x = cx + (float) Math.cos(a) * r;
                 final float y = cy + (float) Math.sin(a) * r;
@@ -126,7 +139,120 @@ final class HomeChrome {
                 }
             }
             path.close();
+            paint.setStyle(Paint.Style.FILL_AND_STROKE);
             canvas.drawPath(path, paint);
+        }
+    }
+
+    /**
+     * Round avatar. A story ring (green to blue) for unseen stories, a red ring with a LIVE pill for
+     * live ones, an optional online dot or a "+" badge. {@code cutout} is the colour behind the avatar,
+     * used for the thin gap around badges.
+     */
+    static final class Avatar extends FrameLayout {
+        static final int NONE = 0;
+        static final int UNSEEN = 1;
+        static final int LIVE = 2;
+
+        static final int BADGE_NONE = 0;
+        static final int BADGE_PLUS = 1;
+        static final int BADGE_ONLINE = 2;
+
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int state;
+        private int solidRing;
+        private View plusBackground;
+        private ImageView plusIcon;
+
+        Avatar(Context c, int sizeDp, int color, int state, String initial, int icon, int badge, int cutout) {
+            super(c);
+            this.state = state;
+            setWillNotDraw(false);
+            setClipChildren(false);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(Tokens.dp(c, 2.2f));
+
+            final int inset = state == NONE ? 0 : Tokens.dp(c, 4.5f);
+            final int disc = Tokens.dp(c, sizeDp) - 2 * inset;
+            final FrameLayout face = new FrameLayout(c);
+            face.setBackground(Tokens.oval(color));
+            final int on = Tokens.onColor(color);
+            if (icon != 0) {
+                final ImageView glyph = new ImageView(c);
+                glyph.setImageResource(icon);
+                glyph.setColorFilter(Tokens.LOGO_WHITE);
+                face.addView(glyph, Tokens.frame(c, Math.round(sizeDp * 0.46f),
+                        Math.round(sizeDp * 0.46f), Gravity.CENTER, 0, 0, 0, 0));
+            } else if (initial != null && initial.length() > 0) {
+                final TextView letter = Tokens.text(c, initial, sizeDp * 0.36f, on);
+                letter.setGravity(Gravity.CENTER);
+                face.addView(letter, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+            }
+            addView(face, new FrameLayout.LayoutParams(disc, disc, Gravity.CENTER));
+
+            if (state == LIVE) {
+                final TextView pill = Tokens.text(c, "LIVE", 8, Tokens.LOGO_WHITE);
+                pill.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                pill.setGravity(Gravity.CENTER);
+                pill.setIncludeFontPadding(false);
+                pill.setBackground(Tokens.round(c, 7, Tokens.live(), cutout));
+                addView(pill, Tokens.frame(c, 30, 14, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 0));
+            }
+            if (badge == BADGE_PLUS) {
+                final FrameLayout plus = new FrameLayout(c);
+                plusBackground = new View(c);
+                plusBackground.setBackground(Tokens.ovalStroke(c, Tokens.primary(), cutout, 2));
+                plus.addView(plusBackground, new FrameLayout.LayoutParams(-1, -1));
+                plusIcon = new ImageView(c);
+                plusIcon.setImageResource(R.drawable.ic_plus);
+                plusIcon.setColorFilter(Tokens.onPrimary());
+                plus.addView(plusIcon, Tokens.frame(c, 12, 12, Gravity.CENTER, 0, 0, 0, 0));
+                addView(plus, Tokens.frame(c, 20, 20, Gravity.BOTTOM | Gravity.END, 0, 0, 0, 0));
+            } else if (badge == BADGE_ONLINE) {
+                final View dot = new View(c);
+                dot.setBackground(Tokens.ovalStroke(c, Tokens.success(), cutout, 2));
+                addView(dot, Tokens.frame(c, 15, 15, Gravity.BOTTOM | Gravity.END, 0, 0, 3, 3));
+            }
+        }
+
+        /** Use one flat colour for the ring instead of the green to blue gradient. */
+        void useSolidRing(int color) {
+            solidRing = color;
+            invalidate();
+        }
+
+        /** Recolour the "+" badge, for pages that have their own accent. */
+        void setPlusStyle(int fill, int glyph, int cutout) {
+            if (plusBackground != null) {
+                plusBackground.setBackground(Tokens.ovalStroke(getContext(), fill, cutout, 2));
+                plusIcon.setColorFilter(glyph);
+            }
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            if (state == UNSEEN) {
+                ring.setShader(new LinearGradient(0, 0, 0, h, Tokens.ringStart(), Tokens.primary(),
+                        Shader.TileMode.CLAMP));
+            } else if (state == LIVE) {
+                ring.setShader(new LinearGradient(0, 0, w, h, Tokens.liveRingStart(), Tokens.liveRingEnd(),
+                        Shader.TileMode.CLAMP));
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (state == NONE) {
+                return;
+            }
+            if (solidRing != 0) {
+                ring.setShader(null);
+                ring.setColor(solidRing);
+            }
+            final float r = Math.min(getWidth(), getHeight()) / 2f - ring.getStrokeWidth() / 2f;
+            canvas.drawCircle(getWidth() / 2f, getHeight() / 2f, r, ring);
         }
     }
 
@@ -136,7 +262,7 @@ final class HomeChrome {
             setHorizontalScrollBarEnabled(false);
             setClipToPadding(false);
             setOverScrollMode(OVER_SCROLL_NEVER);
-            setPadding(Tokens.dp(c, 16), Tokens.dp(c, 4), Tokens.dp(c, 16), 0);
+            setPadding(Tokens.dp(c, 8), Tokens.dp(c, 4), Tokens.dp(c, 8), 0);
 
             final LinearLayout row = new LinearLayout(c);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -145,100 +271,93 @@ final class HomeChrome {
                 item.setOrientation(LinearLayout.VERTICAL);
                 item.setGravity(Gravity.CENTER_HORIZONTAL);
 
-                final Ring ring = new Ring(c, live[i], mine[i], colors[i]);
-                final TextView initial = Tokens.text(c, names[i].substring(0, 1), 20, 0xFF101014);
-                initial.setGravity(Gravity.CENTER);
-                ring.addView(initial, Tokens.frame(c, 56, 56, Gravity.CENTER, 0, 0, 0, 0));
-                item.addView(ring, Tokens.lp(c, 66, 66, 0, 0, 0, 0));
+                final int state = mine[i] ? Avatar.NONE : live[i] ? Avatar.LIVE : Avatar.UNSEEN;
+                final Avatar avatar = new Avatar(c, Tokens.STORY_AVATAR, colors[i], state,
+                        names[i].substring(0, 1), 0, mine[i] ? Avatar.BADGE_PLUS : Avatar.BADGE_NONE,
+                        Tokens.surface());
+                item.addView(avatar, Tokens.lp(c, Tokens.STORY_AVATAR, Tokens.STORY_AVATAR, 0, 0, 0, 0));
 
-                final TextView name = Tokens.text(c, names[i], 11, Tokens.onSurfaceVariant());
+                final TextView name = Tokens.text(c, names[i], 11, Tokens.onSurface());
                 name.setGravity(Gravity.CENTER);
-                item.addView(name, Tokens.lp(c, 74, 18, 0, 6, 0, 0));
-                row.addView(item, Tokens.lp(c, 74, Tokens.STORIES_H, 0, 0, 12, 0));
+                item.addView(name, Tokens.lp(c, Tokens.STORY_W, 16, 0, 5, 0, 0));
+                row.addView(item, Tokens.lp(c, Tokens.STORY_W, Tokens.STORIES_H - 4, 0, 0, 0, 0));
             }
             addView(row);
         }
     }
 
-    /** Avatar ring: accent for unseen, red for live, faint for your own. */
-    static final class Ring extends FrameLayout {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final boolean live;
-        private final boolean mine;
-        private final int color;
-
-        Ring(Context c, boolean live, boolean mine, int color) {
-            super(c);
-            this.live = live;
-            this.mine = mine;
-            this.color = color;
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(Tokens.dp(c, 3));
-            final View disc = new View(c);
-            disc.setBackground(Tokens.oval(color));
-            addView(disc, Tokens.frame(c, 56, 56, Gravity.CENTER, 0, 0, 0, 0));
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            final float r = Math.min(getWidth(), getHeight()) / 2f - Tokens.dp(getContext(), 2);
-            paint.setColor(live ? 0xFFFF4D6D : mine ? Tokens.primary() : Tokens.tertiary());
-            paint.setAlpha(mine ? 90 : 255);
-            canvas.drawCircle(getWidth() / 2f, getHeight() / 2f, r, paint);
-        }
-
-    }
-
+    /**
+     * The folder capsule: folders are spread across the full width, the selected one sits in its own
+     * pill. A counter can follow the label, and one folder can be drawn as a wordmark.
+     */
     static final class Filters extends HorizontalScrollView {
         private final List<TextView> labels = new ArrayList<>();
-        private int selected;
+        private final List<LinearLayout> tabs = new ArrayList<>();
+        private final int wordmark;
 
-        Filters(Context c, String[] names, int[] counts, Callbacks callbacks) {
+        Filters(Context c, String[] names, int[] counts, int wordmark, Callbacks callbacks) {
             super(c);
+            this.wordmark = wordmark;
             setHorizontalScrollBarEnabled(false);
             setOverScrollMode(OVER_SCROLL_NEVER);
+            setFillViewport(true);
             setPadding(Tokens.dp(c, 4), Tokens.dp(c, 4), Tokens.dp(c, 4), Tokens.dp(c, 4));
-            setBackground(Tokens.round(c, Tokens.FILTER_H / 2f,
-                    Tokens.surfaceContainer(), Tokens.outlineVariant()));
+            setBackground(Tokens.round(c, Tokens.FILTER_H / 2f, Tokens.glass(), Tokens.outlineVariant()));
 
             final LinearLayout row = new LinearLayout(c);
             row.setGravity(Gravity.CENTER_VERTICAL);
             for (int i = 0; i < names.length; i++) {
-                final TextView tab = Tokens.text(c, counts[i] > 0 ? names[i] + "  " + counts[i] : names[i],
-                        14, Tokens.onSurfaceVariant());
+                if (i > 0) {
+                    row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
+                }
+                final LinearLayout tab = new LinearLayout(c);
                 tab.setGravity(Gravity.CENTER);
                 tab.setPadding(Tokens.dp(c, 16), 0, Tokens.dp(c, 16), 0);
-                tab.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+
+                final boolean mark = i == wordmark;
+                final TextView label = Tokens.text(c, names[i], mark ? 20 : 15, mark ? Tokens.primary() : Tokens.onSurface());
+                if (mark) {
+                    label.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD_ITALIC));
+                    label.setLetterSpacing(0.08f);
+                } else {
+                    label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                }
+                tab.addView(label);
+                if (counts[i] > 0) {
+                    final TextView badge = Tokens.text(c, String.valueOf(counts[i]), 12, Tokens.LOGO_WHITE);
+                    badge.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+                    badge.setGravity(Gravity.CENTER);
+                    badge.setMinWidth(Tokens.dp(c, 20));
+                    badge.setPadding(Tokens.dp(c, 5), 0, Tokens.dp(c, 5), 0);
+                    badge.setBackground(Tokens.round(c, 10, mark ? Tokens.primary() : Tokens.badgeMuted(), 0));
+                    tab.addView(badge, Tokens.lp(c, -2, 20, 6, 0, 0, 0));
+                }
+
                 final int index = i;
                 tab.setOnClickListener(v -> {
                     select(index);
                     callbacks.onFilter(index);
                 });
-                labels.add(tab);
-                row.addView(tab, Tokens.lp(c, -2, Tokens.FILTER_H - 8, 0, 0, 4, 0));
+                labels.add(label);
+                tabs.add(tab);
+                row.addView(tab, Tokens.lp(c, -2, Tokens.FILTER_H - 8, 0, 0, 0, 0));
             }
-            addView(row);
+            addView(row, new FrameLayout.LayoutParams(-1, -1));
             select(0);
         }
 
         void select(int index) {
-            selected = index;
-            for (int i = 0; i < labels.size(); i++) {
-                final TextView tab = labels.get(i);
+            for (int i = 0; i < tabs.size(); i++) {
                 final boolean on = i == index;
-                tab.setTextColor(on ? Tokens.onSurface() : Tokens.onSurfaceVariant());
-                tab.setBackground(on
-                        ? Tokens.ripple(Tokens.round(getContext(), (Tokens.FILTER_H - 8) / 2f,
-                        Tokens.surfaceContainerHigh(), 0))
+                final TextView label = labels.get(i);
+                if (i != wordmark) {
+                    label.setTextColor(on ? Tokens.onSurface() : Tokens.alpha(Tokens.onSurface(), 0.72f));
+                }
+                tabs.get(i).setBackground(on
+                        ? Tokens.round(getContext(), (Tokens.FILTER_H - 8) / 2f, Tokens.segmentSelected(),
+                        Tokens.outlineVariant())
                         : null);
-                tab.invalidate();
             }
-        }
-
-        void paint() {
-            setBackground(Tokens.round(getContext(), Tokens.FILTER_H / 2f,
-                    Tokens.surfaceContainer(), Tokens.outlineVariant()));
-            select(selected);
         }
     }
 }
